@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CLINICIAN
+  CHW
+  PATIENT
+}
+
+enum PatientType {
+  MATERNAL
+  INFANT
+}
+
+enum AppointmentStatus {
+  PENDING
+  COMPLETED
+  MISSED
+}
+
+enum ReferralStatus {
+  PENDING
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+}
+
+model Clinic {
+  id                String            @id @default(uuid())
+  name              String
+  subCounty         String
+  latitude          Float
+  longitude         Float
+  users             User[]
+  inventory         MedicationStock[]
+  patients          Patient[]
+  outgoingReferrals Referral[]        @relation("FromClinic")
+  incomingReferrals Referral[]        @relation("ToClinic")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String?
+  role         Role     @default(CHW)
+  clinicId     String?
+  clinic       Clinic?  @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model ClientCategory {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  patients    Patient[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("client_category")
+}
+
+model Patient {
+  id                   String                @id @default(uuid())
+  fullName             String
+  phoneNumber          String
+  dateOfBirth          DateTime
+  patientType          PatientType
+  expectedDeliveryDate DateTime?
+  categoryId           String
+  category             ClientCategory        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  clinicId             String?
+  clinic               Clinic?               @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  appointments         Appointment[]
+  referrals            Referral[]
+  adherenceLogs        MedicationAdherence[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  @@index([categoryId])
+  @@index([clinicId])
+  @@map("patients")
+}
+
+model Appointment {
+  id            String            @id @default(uuid())
+  patientId     String
+  patient       Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  title         String
+  scheduledDate DateTime
+  status        AppointmentStatus @default(PENDING)
+  reminderSent  Boolean           @default(false)
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([patientId])
+  @@index([scheduledDate, status])
+}
+
+model MedicationStock {
+  id                String   @id @default(uuid())
+  clinicId          String
+  clinic            Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  drugName          String
+  quantity          Int
+  unit              String
+  lowStockThreshold Int      @default(10)
+  updatedAt         DateTime @updatedAt
+
+  @@unique([clinicId, drugName])
+  @@index([clinicId])
+}
+
+model Referral {
+  id           String         @id @default(uuid())
+  patientId    String
+  patient      Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  fromClinicId String
+  fromClinic   Clinic         @relation("FromClinic", fields: [fromClinicId], references: [id], onDelete: Restrict)
+  toClinicId   String
+  toClinic     Clinic         @relation("ToClinic", fields: [toClinicId], references: [id], onDelete: Restrict)
+  drugName     String
+  reason       String?
+  status       ReferralStatus @default(PENDING)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([fromClinicId])
+  @@index([toClinicId])
+}
+
+model MedicationAdherence {
+  id             String   @id @default(uuid())
+  patientId      String
+  patient        Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  medicationName String
+  dosage         String
+  taken          Boolean  @default(false)
+  scheduledFor   DateTime
+  loggedAt       DateTime @default(now())
+
+  @@index([patientId])
+}
+
+model SmsLog {
+  id             String   @id @default(uuid())
+  appointmentId  String?
+  phoneNumber    String
+  message        String
+  channel        String   @default("SMS")
+  providerStatus String
+  sentAt         DateTime @default(now())
+}
