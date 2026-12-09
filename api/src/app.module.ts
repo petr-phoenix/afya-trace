@@ -8,6 +8,7 @@ import { PatientsModule } from './patients/patients.module';
 import { AppointmentsModule } from './appointments/appointments.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { TypeOrmModule } from '@nestjs/typeorm';
 
 @Module({
   imports: [

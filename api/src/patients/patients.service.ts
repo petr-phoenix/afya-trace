@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PatientType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScheduleGeneratorService } from './schedule-generator.service';
-import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { LogAdherenceDto } from './dto/log-adherence.dto';
 
