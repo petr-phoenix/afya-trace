@@ -4,15 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ScheduleGeneratorService } from './schedule-generator.service';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { LogAdherenceDto } from './dto/log-adherence.dto';
-
-export interface CreatePatientDto {
-  fullName: string;
-  phoneNumber: string;
-  patientType: PatientType;
-  clinicId: string;
-  dateOfBirth?: string;          // ISO Date string
-  expectedDeliveryDate?: string; // ISO Date string
-  }
+import { CreatePatientDto } from './dto/create-patient.dto';
 
 @Injectable()
 export class PatientsService {

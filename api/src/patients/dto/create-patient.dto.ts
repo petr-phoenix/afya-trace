@@ -21,7 +21,8 @@ export class CreatePatientDto {
   @IsString()
   categoryId: string;
 
-  @IsOptional()
   @IsString()
-  clinicId?: string;
+clinicId: string;
+
+  
 }
